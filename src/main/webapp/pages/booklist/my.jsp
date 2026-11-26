@@ -19,7 +19,8 @@
         <strong>我的书单</strong>
         <a href="pages/booklist/add.jsp" class="btn btn-primary btn-xs pull-right">+ 创建书单</a>
     </div>
-    <table class="table table-hover">
+    <div class="table-responsive">
+    <table class="table table-hover table-mobile">
         <thead>
         <tr>
             <th>书单名称</th><th>简介</th><th>书籍数</th><th>可见性</th>
@@ -62,6 +63,7 @@
         </c:forEach>
         </tbody>
     </table>
+    </div>
 </div>
 
 <jsp:include page="../common/footer.jsp"/>

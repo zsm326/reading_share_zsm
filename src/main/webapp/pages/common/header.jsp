@@ -21,8 +21,17 @@
 <nav class="navbar navbar-default navbar-fixed-top">
     <div class="container">
         <div class="navbar-header">
+            <%-- 窄屏（手机）下显示的三横线按钮：点击展开/收起菜单，避免菜单项竖排撑高导航遮住正文 --%>
+            <button type="button" class="navbar-toggle collapsed" data-toggle="collapse"
+                    data-target="#app-navbar" aria-expanded="false">
+                <span class="sr-only">展开导航</span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+            </button>
             <a class="navbar-brand" href="pages/index.jsp">读书笔记分享</a>
         </div>
+        <div class="collapse navbar-collapse" id="app-navbar">
         <ul class="nav navbar-nav">
             <li><a href="booklist_public.action">书单广场</a></li>
             <li><a href="note_list.action">全部笔记</a></li>
@@ -54,6 +63,7 @@
                 </c:otherwise>
             </c:choose>
         </ul>
+        </div><%-- /#app-navbar --%>
     </div>
 </nav>
 <div class="container">

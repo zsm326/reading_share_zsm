@@ -33,18 +33,59 @@ public class BookListDao {
         }
     }
 
-    /** 修改书单 */
-    public int update(BookList bookList) {
-        String sql = "UPDATE book_list SET name = ?, intro = ?, is_public = ? WHERE id = ?";
+    /** 修改书单（实验五：带审计字段；WHERE 追加 user_id，作为越权的第二道防线） */
+    public int update(BookList bookList, int operatorId) {
+        String sql = "UPDATE book_list SET name = ?, intro = ?, is_public = ?, " +
+                "modify_by = ?, modify_time = NOW() WHERE id = ? AND user_id = ?";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, bookList.getName());
             ps.setString(2, bookList.getIntro());
             ps.setInt(3, bookList.getIsPublic());
-            ps.setInt(4, bookList.getId());
+            ps.setInt(4, operatorId);
+            ps.setInt(5, bookList.getId());
+            ps.setInt(6, operatorId);
             return ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("修改书单失败", e);
+        }
+    }
+
+    /** 同一用户下书单重名检查；excludeId 用于编辑时排除自身，可为 null */
+    public boolean existsName(int userId, String name, Integer excludeId) {
+        String sql = "SELECT 1 FROM book_list WHERE user_id = ? AND name = ?";
+        if (excludeId != null) {
+            sql += " AND id <> ?";
+        }
+        sql += " LIMIT 1";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.setString(2, name);
+            if (excludeId != null) {
+                ps.setInt(3, excludeId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("校验书单重名失败", e);
+        }
+    }
+
+    /** 统计书单中“已通过审核”的书籍数量（公开前置规则使用） */
+    public int countApprovedBooks(int listId) {
+        String sql = "SELECT COUNT(*) FROM list_book lb " +
+                "INNER JOIN book b ON b.id = lb.book_id " +
+                "WHERE lb.list_id = ? AND b.book_status = 'pass'";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, listId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("统计书单内已审核书籍失败", e);
         }
     }
 
@@ -62,8 +103,9 @@ public class BookListDao {
 
     /** 按id查询书单 */
     public BookList findById(int id) {
-        String sql = "SELECT l.*, u.nickname FROM book_list l " +
-                "LEFT JOIN user u ON l.user_id = u.id WHERE l.id = ?";
+        String sql = "SELECT l.*, u.nickname, mu.nickname AS modify_name FROM book_list l " +
+                "LEFT JOIN user u ON l.user_id = u.id " +
+                "LEFT JOIN user mu ON l.modify_by = mu.id WHERE l.id = ?";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -80,18 +122,20 @@ public class BookListDao {
 
     /** 查询某用户的全部书单（我的书单） */
     public List<BookList> findByUserId(int userId) {
-        String sql = "SELECT l.*, u.nickname, " +
+        String sql = "SELECT l.*, u.nickname, mu.nickname AS modify_name, " +
                 "(SELECT COUNT(*) FROM list_book lb WHERE lb.list_id = l.id) AS book_count " +
                 "FROM book_list l LEFT JOIN user u ON l.user_id = u.id " +
+                "LEFT JOIN user mu ON l.modify_by = mu.id " +
                 "WHERE l.user_id = ? ORDER BY l.id DESC";
         return queryList(sql, userId);
     }
 
     /** 查询全部公开书单（首页/广场展示） */
     public List<BookList> findPublic() {
-        String sql = "SELECT l.*, u.nickname, " +
+        String sql = "SELECT l.*, u.nickname, mu.nickname AS modify_name, " +
                 "(SELECT COUNT(*) FROM list_book lb WHERE lb.list_id = l.id) AS book_count " +
                 "FROM book_list l LEFT JOIN user u ON l.user_id = u.id " +
+                "LEFT JOIN user mu ON l.modify_by = mu.id " +
                 "WHERE l.is_public = 1 ORDER BY l.id DESC";
         return queryList(sql, null);
     }
@@ -188,6 +232,10 @@ public class BookListDao {
         bl.setName(rs.getString("name"));
         bl.setIntro(rs.getString("intro"));
         bl.setIsPublic(rs.getInt("is_public"));
+        Object modifyBy = rs.getObject("modify_by");
+        bl.setModifyBy(modifyBy == null ? null : ((Number) modifyBy).intValue());
+        bl.setModifyTime(rs.getTimestamp("modify_time"));
+        bl.setModifyName(rs.getString("modify_name"));
         bl.setCreateTime(rs.getTimestamp("create_time"));
         bl.setUpdateTime(rs.getTimestamp("update_time"));
         bl.setNickname(rs.getString("nickname"));

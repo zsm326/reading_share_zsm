@@ -9,24 +9,23 @@
         <div class="panel panel-default">
             <div class="panel-heading"><strong>创建书单</strong></div>
             <div class="panel-body">
-                <c:if test="${not empty fieldErrors['name']}">
-                    <div class="alert alert-danger">${fieldErrors['name'][0]}</div>
+                <c:if test="${not empty errMsg}">
+                    <div class="alert alert-danger">${errMsg}</div>
                 </c:if>
                 <form action="booklist_add.action" method="post" onsubmit="return checkName()">
                     <div class="form-group">
                         <label>书单名称</label>
-                        <input type="text" name="name" id="name" class="form-control">
+                        <input type="text" name="name" id="name" class="form-control"
+                               maxlength="100" value="<c:out value='${formName}'/>">
+                        <p class="help-block">同一账号下书单名称不能重复。</p>
                     </div>
                     <div class="form-group">
                         <label>书单简介</label>
-                        <textarea name="intro" class="form-control" rows="3"></textarea>
+                        <textarea name="intro" class="form-control" rows="3" maxlength="500"><c:out value="${formIntro}"/></textarea>
                     </div>
-                    <div class="form-group">
-                        <label>可见性</label>
-                        <select name="isPublic" class="form-control">
-                            <option value="1">公开（所有人可见）</option>
-                            <option value="0">私有（仅自己可见）</option>
-                        </select>
+                    <div class="alert alert-info">
+                        新书单一律以<strong>私有</strong>状态创建；向书单添加至少一本已通过审核的书籍后，
+                        才能在“编辑书单”中改为公开。
                     </div>
                     <button type="submit" class="btn btn-primary">创建</button>
                     <a href="booklist_my.action" class="btn btn-default">返回</a>

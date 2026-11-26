@@ -7,6 +7,7 @@ import com.read.dao.CollectDao;
 import com.read.entity.Book;
 import com.read.entity.BookList;
 import com.read.entity.User;
+import com.read.exception.BizException;
 import com.read.service.BookListService;
 import com.read.util.CoverUtil;
 import org.apache.struts2.ServletActionContext;
@@ -29,7 +30,6 @@ public class BookListAction extends ActionSupport {
     private String name;
     private String intro;
     private Integer isPublic;    // 1公开 0私有
-    private Integer modifyBy;    // 修改人id（AI 初版：错误地接受表单传值）
     private String keyword;      // 书单详情页搜索可添加书籍
 
     // ===== 页面数据 =====
@@ -90,49 +90,73 @@ public class BookListAction extends ActionSupport {
         return SUCCESS;
     }
 
-    /** 创建书单 */
+    /** 创建书单：交给 Service 校验（重名、长度、强制私有），失败回到表单并提示 */
     public String add() {
-        if (isBlank(name)) {
-            addFieldError("name", "书单名称不能为空");
+        User loginUser = getLoginUser();
+        if (loginUser == null) {
+            return NONE;
+        }
+        try {
+            bookListService.create(loginUser.getId(), name, intro);
+            return SUCCESS;
+        } catch (BizException e) {
+            ServletActionContext.getRequest().setAttribute("errMsg", e.getMessage());
+            ServletActionContext.getRequest().setAttribute("formName", name);
+            ServletActionContext.getRequest().setAttribute("formIntro", intro);
             return INPUT;
         }
-        BookList bl = new BookList();
-        bl.setUserId(getLoginUser().getId());
-        bl.setName(name.trim());
-        bl.setIntro(intro == null ? "" : intro.trim());
-        bl.setIsPublic(isPublic != null && isPublic == 0 ? 0 : 1);
-        bookListDao.insert(bl);
-        return SUCCESS;
     }
 
     /** 编辑页面：仅创建者 */
     public String editPage() {
-        bookList = bookListDao.findById(id);
-        if (!isOwner(bookList)) {
+        if (id == null) {
             return NONE;
         }
-        return SUCCESS;
-    }
-
-    /** 保存修改（AI 初版 v1：未做归属校验，修改人直接读表单参数） */
-    public String update() {
-        BookList form = new BookList();
-        form.setId(id);
-        form.setName(name);
-        form.setIntro(intro);
-        form.setIsPublic(isPublic);
-        form.setModifyBy(modifyBy);
-        bookListService.update(form);
-        return SUCCESS;
-    }
-
-    /** 删除书单：仅创建者 */
-    public String delete() {
         BookList db = bookListDao.findById(id);
         if (!isOwner(db)) {
             return NONE;
         }
-        bookListDao.delete(id);
+        bookList = db;
+        return SUCCESS;
+    }
+
+    /**
+     * 保存修改（实验五核心业务闭环）：归属校验、重名校验、公开前置规则、审计字段
+     * 全部在 Service 层完成，Action 只负责取登录用户、转提示。
+     */
+    public String update() {
+        User loginUser = getLoginUser();
+        if (loginUser == null || id == null) {
+            return NONE;
+        }
+        try {
+            bookListService.update(id, loginUser.getId(), name, intro,
+                    isPublic == null ? 0 : isPublic);
+            return SUCCESS;
+        } catch (BizException e) {
+            // 回显用户刚才输入的内容，同时给出业务规则提示
+            BookList form = new BookList();
+            form.setId(id);
+            form.setName(name);
+            form.setIntro(intro);
+            form.setIsPublic(isPublic == null ? 0 : isPublic);
+            bookList = form;
+            ServletActionContext.getRequest().setAttribute("errMsg", e.getMessage());
+            return INPUT;
+        }
+    }
+
+    /** 删除书单：仅创建者 */
+    public String delete() {
+        User loginUser = getLoginUser();
+        if (loginUser == null || id == null) {
+            return NONE;
+        }
+        try {
+            bookListService.delete(id, loginUser.getId());
+        } catch (BizException e) {
+            ServletActionContext.getRequest().getSession().setAttribute("flashError", e.getMessage());
+        }
         return SUCCESS;
     }
 
@@ -146,13 +170,21 @@ public class BookListAction extends ActionSupport {
         return SUCCESS;
     }
 
-    /** 从书单移除书籍：仅创建者 */
+    /** 从书单移除书籍：仅创建者；若公开书单因此没有已审核书籍，Service 会自动转为私有 */
     public String removeBook() {
-        BookList db = bookListDao.findById(id);
-        if (!isOwner(db) || bookId == null) {
+        User loginUser = getLoginUser();
+        if (loginUser == null || id == null || bookId == null) {
             return NONE;
         }
-        bookListDao.removeBook(id, bookId);
+        try {
+            boolean autoPrivate = bookListService.removeBook(id, loginUser.getId(), bookId);
+            if (autoPrivate) {
+                ServletActionContext.getRequest().getSession()
+                        .setAttribute("flashInfo", "已移除该书；书单内已没有已通过审核的书籍，已自动转为私有");
+            }
+        } catch (BizException e) {
+            ServletActionContext.getRequest().getSession().setAttribute("flashError", e.getMessage());
+        }
         return SUCCESS;
     }
 
@@ -160,10 +192,6 @@ public class BookListAction extends ActionSupport {
     private boolean isOwner(BookList bl) {
         User loginUser = getLoginUser();
         return bl != null && loginUser != null && loginUser.getId().equals(bl.getUserId());
-    }
-
-    private boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
     }
 
     // ===== getter/setter =====
@@ -181,9 +209,6 @@ public class BookListAction extends ActionSupport {
 
     public Integer getIsPublic() { return isPublic; }
     public void setIsPublic(Integer isPublic) { this.isPublic = isPublic; }
-
-    public Integer getModifyBy() { return modifyBy; }
-    public void setModifyBy(Integer modifyBy) { this.modifyBy = modifyBy; }
 
     public String getKeyword() { return keyword; }
     public void setKeyword(String keyword) { this.keyword = keyword; }

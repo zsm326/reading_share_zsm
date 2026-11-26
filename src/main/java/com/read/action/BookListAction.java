@@ -7,6 +7,7 @@ import com.read.dao.CollectDao;
 import com.read.entity.Book;
 import com.read.entity.BookList;
 import com.read.entity.User;
+import com.read.service.BookListService;
 import com.read.util.CoverUtil;
 import org.apache.struts2.ServletActionContext;
 
@@ -18,6 +19,7 @@ import java.util.List;
 public class BookListAction extends ActionSupport {
 
     private final BookListDao bookListDao = new BookListDao();
+    private final BookListService bookListService = new BookListService();
     private final BookDao bookDao = new BookDao();
     private final CollectDao collectDao = new CollectDao();
 
@@ -27,6 +29,7 @@ public class BookListAction extends ActionSupport {
     private String name;
     private String intro;
     private Integer isPublic;    // 1公开 0私有
+    private Integer modifyBy;    // 修改人id（AI 初版：错误地接受表单传值）
     private String keyword;      // 书单详情页搜索可添加书籍
 
     // ===== 页面数据 =====
@@ -111,21 +114,15 @@ public class BookListAction extends ActionSupport {
         return SUCCESS;
     }
 
-    /** 保存修改：仅创建者 */
+    /** 保存修改（AI 初版 v1：未做归属校验，修改人直接读表单参数） */
     public String update() {
-        BookList db = bookListDao.findById(id);
-        if (!isOwner(db)) {
-            return NONE;
-        }
-        if (isBlank(name)) {
-            addFieldError("name", "书单名称不能为空");
-            bookList = db;
-            return INPUT;
-        }
-        db.setName(name.trim());
-        db.setIntro(intro == null ? "" : intro.trim());
-        db.setIsPublic(isPublic != null && isPublic == 0 ? 0 : 1);
-        bookListDao.update(db);
+        BookList form = new BookList();
+        form.setId(id);
+        form.setName(name);
+        form.setIntro(intro);
+        form.setIsPublic(isPublic);
+        form.setModifyBy(modifyBy);
+        bookListService.update(form);
         return SUCCESS;
     }
 
@@ -184,6 +181,9 @@ public class BookListAction extends ActionSupport {
 
     public Integer getIsPublic() { return isPublic; }
     public void setIsPublic(Integer isPublic) { this.isPublic = isPublic; }
+
+    public Integer getModifyBy() { return modifyBy; }
+    public void setModifyBy(Integer modifyBy) { this.modifyBy = modifyBy; }
 
     public String getKeyword() { return keyword; }
     public void setKeyword(String keyword) { this.keyword = keyword; }

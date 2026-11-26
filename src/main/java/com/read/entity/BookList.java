@@ -11,11 +11,14 @@ public class BookList {
     private String name;
     private String intro;
     private Integer isPublic;    // 1=公开 0=私有
+    private Integer modifyBy;    // 最后修改人id（审计字段）
+    private Date modifyTime;     // 最后修改时间（审计字段）
     private Date createTime;
     private Date updateTime;
 
     // ===== 以下为页面展示用的扩展字段（不对应数据库列） =====
     private String nickname;     // 创建者昵称
+    private String modifyName;   // 最后修改人昵称
     private Integer bookCount;   // 书单内书籍数量
 
     public Integer getId() { return id; }
@@ -32,6 +35,15 @@ public class BookList {
 
     public Integer getIsPublic() { return isPublic; }
     public void setIsPublic(Integer isPublic) { this.isPublic = isPublic; }
+
+    public Integer getModifyBy() { return modifyBy; }
+    public void setModifyBy(Integer modifyBy) { this.modifyBy = modifyBy; }
+
+    public Date getModifyTime() { return modifyTime; }
+    public void setModifyTime(Date modifyTime) { this.modifyTime = modifyTime; }
+
+    public String getModifyName() { return modifyName; }
+    public void setModifyName(String modifyName) { this.modifyName = modifyName; }
 
     public Date getCreateTime() { return createTime; }
     public void setCreateTime(Date createTime) { this.createTime = createTime; }

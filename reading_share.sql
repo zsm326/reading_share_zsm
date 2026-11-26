@@ -85,6 +85,8 @@ CREATE TABLE `book_list` (
     `name`        VARCHAR(100) NOT NULL COMMENT '书单名称',
     `intro`       VARCHAR(500) DEFAULT NULL COMMENT '书单简介',
     `is_public`   INT NOT NULL DEFAULT 1 COMMENT '1公开 0私有',
+    `modify_by`   INT DEFAULT NULL COMMENT '最后修改人id（取自登录会话，不接受表单传值）',
+    `modify_time` DATETIME DEFAULT NULL COMMENT '最后修改时间',
     `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT `fk_list_user` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`)

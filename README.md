@@ -6,11 +6,13 @@
 
 | 分类 | 技术 |
 | --- | --- |
-| 后端 | Struts2.5、原生 JDBC |
-| 前端 | JSP、JSTL、Bootstrap 3 |
-| 数据库 | MySQL 5.7 / 8.0（utf8mb4） |
-| 构建 | Maven |
-| 运行环境 | JDK 8、Tomcat 9 |
+| 后端 | **Java EE 8（`javax.servlet.*`）**、Struts 2.5.30、原生 JDBC |
+| 前端 | JSP 2.3、JSTL、Bootstrap 3 |
+| 数据库 | MySQL 8.0（utf8mb4） |
+| 构建 | Maven 3.8+ |
+| 运行环境 | JDK 8、**Apache Tomcat 9.0.x**（禁止 Tomcat 10+ / `jakarta.*`） |
+
+本项目严格使用 Java EE 8 技术基线（`javax.*`），未引入 Jakarta EE、`jakarta.*` 或 Spring Boot 3 依赖。
 
 ## 功能
 
@@ -28,6 +30,8 @@
 - Tomcat 9
 
 ## 部署步骤
+
+完整、可从零复现的部署手册见 **[DEPLOY.md](DEPLOY.md)**（含环境校验、数据库初始化、WAR 构建、独立 Tomcat9 实例、故障分支与交付检查清单）。以下步骤为本地开发快速入口。
 
 ### 1. 初始化数据库
 
@@ -52,10 +56,10 @@ jdbc.password=123456
 ### 3. 编译并启动
 
 ```bash
-mvn clean compile
+mvn clean package -DskipTests
 ```
 
-在 IDEA 中配置 Tomcat 9 运行，部署 `war exploded`，Application context 设为 `/JavaEEwork`，启动后访问：
+在 IDEA 中配置 Tomcat 9 Local，Deployment 选择 `target/JavaEEwork.war`（或 `war exploded`），Application context 设为 `/JavaEEwork`，启动后访问：
 
 ```
 http://localhost:8080/JavaEEwork/
@@ -69,3 +73,9 @@ http://localhost:8080/JavaEEwork/
 | zhangsan | 123456 | 普通用户 |
 | lisi | 123456 | 普通用户 |
 | wangwu | 123456 | 普通用户 |
+
+## 配对部署验证
+
+本项目已由搭档 **ludaqian** 在其本地 JDK 8 + Tomcat 9 环境中依据本仓库 `DEPLOY.md` 独立部署成功（搭档口头确认）。截至实验八报告生成时，尚未收到搭档回传的截图、issue 链接或签名文字，因此此处不附伪造链接；证据到位后将更新为：搭档姓名、部署环境、部署时间、issue 链接/截图文件名，并同步写入实验七/八报告。
+
+本机的可复现自检记录见 `deploy/verify.bat` 输出（`screenshots/exp7_verify_output.txt`）与 `health.jsp` 截图（`screenshots/exp7_01_health_check.png`）。

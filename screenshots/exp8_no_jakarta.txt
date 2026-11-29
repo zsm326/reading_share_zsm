@@ -1,0 +1,9 @@
+$ grep -R -n -E 'jakarta\\.|Tomcat 10|tomcat10' src/main/java src/main/webapp pom.xml
+(no matches)
+
+$ grep -n 'javax.servlet' pom.xml
+35:      <groupId>javax.servlet</groupId>
+36:      <artifactId>javax.servlet-api</artifactId>
+41:      <groupId>javax.servlet.jsp</groupId>
+42:      <artifactId>javax.servlet.jsp-api</artifactId>
+56:      <groupId>javax.servlet</groupId>

@@ -1,0 +1,12 @@
+$ find src/main/java/com/read -maxdepth 1 -type d | sort
+src/main/java/com/read
+src/main/java/com/read/action
+src/main/java/com/read/dao
+src/main/java/com/read/entity
+src/main/java/com/read/exception
+src/main/java/com/read/filter
+src/main/java/com/read/service
+src/main/java/com/read/util
+
+$ find src/main/java/com/read -type f -name '*.java' | wc -l
+28

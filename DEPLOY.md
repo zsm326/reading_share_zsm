@@ -127,7 +127,9 @@ jdbc.password=123456
 2. **密码含特殊字符**（如 `@`、`#`）：properties 里直接写即可，但不要加引号。
 3. **MySQL 8 时区报错** `The server time zone value ... is unrecognized`：在 URL 末尾追加 `&serverTimezone=Asia/Shanghai`。
 
-> 说明：当前版本为方便教学演示，密码以明文写在 `db.properties`；生产环境应改为环境变量或 JNDI 数据源（实验七的加固项）。
+> 实验七加固：数据库地址、账号、密码已支持环境变量覆盖，优先级高于 `db.properties`，无需重新打包 WAR。
+> 启动 Tomcat 前可设置：`READING_DB_URL`、`READING_DB_USER`、`READING_DB_PASSWORD`。
+> 配置模板见 `deploy/db.properties.template`。生产环境建议进一步改用 JNDI 数据源或密钥管理，教学演示可先复制模板。
 
 ---
 
@@ -242,6 +244,22 @@ curl -s -o nul -w "%{http_code}\n" http://localhost:8080/JavaEEwork/pages/user/l
 
 期望 `200`。若返回 `404`，多半是上下文路径不对（WAR 名不是 `JavaEEwork`）；若返回 `000`，是服务没监听。
 
+### 7.0 一键验证脚本（实验七加固）
+
+项目提供 `deploy/verify.bat`，一次检查登录页、健康检查页与公开 Action：
+
+```bat
+call deploy\verify.bat
+```
+
+`health.jsp` 会实际调用 `DBUtil.getConnection()` 执行 `SELECT 1`，返回示例：
+
+```json
+{"status":"ok","db":"ok","time":"2026-11-27 14:35:00"}
+```
+
+若 `db` 字段为 `fail: ...`，说明 Tomcat 正常但数据库配置/MySQL 服务有问题，直接看第 9 节问题四。
+
 ### 7.2 局域网内其它设备访问（非 IDE 外部访问证据）
 
 1. 查本机 IPv4：
@@ -347,5 +365,6 @@ tasklist /FI "PID eq <上一步的PID>"
 - [ ] `mvn clean package` 输出 BUILD SUCCESS，WAR 存在
 - [ ] `webapps` 下 WAR 已解压出 `JavaEEwork` 目录
 - [ ] `curl` 登录页返回 200
+- [ ] `call deploy\verify.bat` 三项均为 200，`health.jsp` 返回 `status=ok`
 - [ ] 局域网其它设备能打开登录页
 - [ ] 七步业务闭环全部通过（含 4 条业务规则的拒绝提示）

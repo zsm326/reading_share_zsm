@@ -1,0 +1,10 @@
+ M DEPLOY.md
+ M README.md
+ M src/main/java/com/read/util/DBUtil.java
+?? deploy/db.properties.template
+?? deploy/verify.bat
+?? screenshots/10_github_commits.png
+?? screenshots/exp7_01_health_check.png
+?? screenshots/exp7_02_repo_artifacts.png
+?? screenshots/exp7_verify_output.txt
+?? src/main/webapp/health.jsp
